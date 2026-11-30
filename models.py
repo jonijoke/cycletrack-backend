@@ -12,6 +12,7 @@ class User(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     username: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     email: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    hashed_password: Mapped[str] = mapped_column(Text, nullable=False)
 
     bikes: Mapped[list["Bike"]] = relationship("Bike", back_populates="user")
     rides: Mapped[list["Ride"]] = relationship("Ride", back_populates="user")
