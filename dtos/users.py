@@ -9,9 +9,10 @@ class UserDto(BaseModel):
     email: EmailStr
 
 
-class CreateUserReq(BaseModel):
+class RegisterUserReq(BaseModel):
     username: str = Field(min_length=3, max_length=50)
     email: EmailStr = Field(max_length=254)
+    password: str = Field(min_length=8, max_length=128)
 
 
 class UpdateUserReq(BaseModel):
