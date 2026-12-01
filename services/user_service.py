@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 import models
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
-from dtos.users import CreateUserReq, UpdateUserReq
+from dtos.users import RegisterUserReq, UpdateUserReq
 from services.abc_user_service import ABCUserService
 
 
@@ -20,7 +20,7 @@ class UserService(ABCUserService):
             raise NotFoundException(f"user {_id} not found")
         return user
 
-    def create(self, req: CreateUserReq) -> models.User:
+    def register(self, req: RegisterUserReq) -> models.User:
         if (
             self._repository.query(models.User).filter_by(username=req.username).first()
             is not None
@@ -33,7 +33,7 @@ class UserService(ABCUserService):
         ):
             raise ConflictException(f"email {req.email} already exists")
 
-        user = models.User(username=req.username, email=req.email)
+        user = models.User(username=req.username, email=req.email, password=req.password)
         self._repository.add(user)
         self._repository.commit()
         return user

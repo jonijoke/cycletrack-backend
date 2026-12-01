@@ -26,10 +26,10 @@ def get_by_id(user_id: int, _service: UserServ) -> dtos.users.UserDto:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
-def create(req: dtos.users.CreateUserReq, _service: UserServ) -> dtos.users.UserDto:
+@router.post("/register", status_code=status.HTTP_201_CREATED)
+def register(req: dtos.users.RegisterUserReq, _service: UserServ) -> dtos.users.UserDto:
     try:
-        return _service.create(req)
+        return _service.register(req)
     except ConflictException as error:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
 
