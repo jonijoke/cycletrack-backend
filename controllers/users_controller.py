@@ -31,7 +31,7 @@ def register(req: dtos.users.RegisterUserReq, _service: UserServ) -> dtos.users.
     try:
         return _service.register(req)
     except ConflictException as error:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+        raise HTTPException(status_code=409, detail=str(error))
 
 
 @router.patch("/{user_id}")

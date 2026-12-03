@@ -1,5 +1,5 @@
 import models
-from dtos.users import CreateUserReq, UpdateUserReq
+from dtos.users import RegisterUserReq, UpdateUserReq
 from services.abc_user_service import ABCUserService
 
 

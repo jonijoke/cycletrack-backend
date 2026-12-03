@@ -1,3 +1,4 @@
+from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 
 import models
@@ -10,9 +11,21 @@ from services.abc_user_service import ABCUserService
 class UserService(ABCUserService):
     def __init__(self, _repository: Session):
         self._repository = _repository
+        self.ph = PasswordHasher()
 
-    def get_all(self) -> list[models.User]:
-        return self._repository.query(models.User).all()
+    def get_user_by_username(self, username: str) -> models.User | None:
+        return (
+            self._repository.query(models.User)
+            .filter_by(username=username)
+            .first()
+        )
+
+    def get_user_by_email(self, email: str) -> models.User | None:
+        return (
+            self._repository.query(models.User)
+            .filter_by(email=email)
+            .first()
+        )
 
     def get_by_id(self, _id: int) -> models.User:
         user = self._repository.query(models.User).filter_by(id=_id).first()
@@ -21,19 +34,19 @@ class UserService(ABCUserService):
         return user
 
     def register(self, req: RegisterUserReq) -> models.User:
-        if (
-            self._repository.query(models.User).filter_by(username=req.username).first()
-            is not None
-        ):
-            raise ConflictException(f"username {req.username} already exists")
+        if self.get_user_by_username(req.username) is not None:
+            raise ConflictException(f"username {req.username} is already taken")
 
-        if (
-            self._repository.query(models.User).filter_by(email=req.email).first()
-            is not None
-        ):
+        if self.get_user_by_email(req.email) is not None:
             raise ConflictException(f"email {req.email} already exists")
 
-        user = models.User(username=req.username, email=req.email, password=req.password)
+        hashed_password = self.ph.hash(req.password)
+
+        user = models.User(
+            username=req.username,
+            email=req.email,
+            hashed_password=hashed_password)
+
         self._repository.add(user)
         self._repository.commit()
         return user
