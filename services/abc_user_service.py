@@ -1,7 +1,7 @@
 import abc
 
 import models
-from dtos.users import UpdateUserReq, RegisterUserReq
+from dtos.users import RegisterUserReq, UpdateUserReq
 
 
 class ABCUserService(abc.ABC):
@@ -15,6 +15,14 @@ class ABCUserService(abc.ABC):
 
     @abc.abstractmethod
     def register(self, req: RegisterUserReq) -> models.User:
+        raise NotImplementedError()  # pragma: no cover
+
+    @abc.abstractmethod
+    def get_user_by_username(self, username: str) -> models.User:
+        raise NotImplementedError()  # pragma: no cover
+
+    @abc.abstractmethod
+    def get_user_by_email(self, email: str) -> models.User:
         raise NotImplementedError()  # pragma: no cover
 
     @abc.abstractmethod

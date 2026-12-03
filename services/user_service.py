@@ -13,6 +13,9 @@ class UserService(ABCUserService):
         self._repository = _repository
         self.ph = PasswordHasher()
 
+    def get_all(self) -> list[models.User]:
+        return self._repository.query(models.User).all()
+
     def get_user_by_username(self, username: str) -> models.User | None:
         return (
             self._repository.query(models.User)

@@ -20,10 +20,17 @@ class FakeUserService(ABCUserService):
             raise self._raises
         return self._users[0]
 
-    def create(self, req: CreateUserReq) -> models.User:
+    def register(self, req: RegisterUserReq) -> models.User:
         if self._raises:
             raise self._raises
-        return models.User(id=1, username=req.username, email=req.email)
+        return models.User(id=1, username=req.username, email=req.email,
+                           hashed_password="$fake_hash123")
+
+    def get_user_by_username(self, username: str) -> models.User | None:
+        return self._users[0] if self._users else None
+
+    def get_user_by_email(self, email: str) -> models.User | None:
+        return self._users[0] if self._users else None
 
     def update(self, _id: int, req: UpdateUserReq) -> models.User:
         if self._raises:
@@ -32,6 +39,7 @@ class FakeUserService(ABCUserService):
             id=_id,
             username=req.username or "testname",
             email=req.email or "test@test.com",
+            hashed_password="$fake_hash123"
         )
 
     def delete(self, _id: int) -> None:
