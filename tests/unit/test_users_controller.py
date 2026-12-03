@@ -19,7 +19,14 @@ class UsersControllerTests(unittest.TestCase):
 
     def test_get_all_returns_200_and_users(self):
         app.dependency_overrides[user_service_factory] = lambda: FakeUserService(
-            users=[models.User(id=1, username="matti", email="matti@test.com")]
+            users=[
+                models.User(
+                    id=1,
+                    username="matti",
+                    email="matti@test.com",
+                    hashed_password="$argon2id$fake_hash",
+                )
+            ]
         )
 
         response = self.client.get("/api/users/")
@@ -27,6 +34,7 @@ class UsersControllerTests(unittest.TestCase):
         self.assertEqual(200, response.status_code)
         self.assertEqual(1, len(response.json()))
         self.assertEqual("matti", response.json()[0]["username"])
+        self.assertNotIn("hashed_password", response.json()[0])
 
     def test_get_by_id_not_found_returns_404(self):
         app.dependency_overrides[user_service_factory] = lambda: FakeUserService(
@@ -37,33 +45,74 @@ class UsersControllerTests(unittest.TestCase):
 
         self.assertEqual(404, response.status_code)
 
-    def test_create_returns_201(self):
+    def test_register_returns_201_and_user(self):
         app.dependency_overrides[user_service_factory] = lambda: FakeUserService()
 
         response = self.client.post(
-            "/api/users/",
-            json={"username": "mikko", "email": "mikko@test.com"},
+            "/api/users/register",
+            json={
+                "username": "mikko",
+                "email": "mikko@test.com",
+                "password": "salasana123",
+            },
         )
 
         self.assertEqual(201, response.status_code)
         self.assertEqual("mikko", response.json()["username"])
+        self.assertEqual("mikko@test.com", response.json()["email"])
 
-    def test_create_duplicate_returns_409(self):
+    def test_register_does_not_leak_password_hash(self):
+        app.dependency_overrides[user_service_factory] = lambda: FakeUserService()
+
+        response = self.client.post(
+            "/api/users/register",
+            json={
+                "username": "mikko",
+                "email": "mikko@test.com",
+                "password": "salasana123",
+            },
+        )
+
+        body = response.json()
+
+        self.assertNotIn("hashed_password", body)
+        self.assertNotIn("password", body)
+        self.assertNotIn("argon2", response.text)
+
+    def test_register_duplicate_returns_409(self):
         app.dependency_overrides[user_service_factory] = lambda: FakeUserService(
-            raises=ConflictException("email already exists")
+            raises=ConflictException("username is already taken")
         )
 
         response = self.client.post(
-            "/api/users/",
-            json={"username": "mikko", "email": "mikko@test.com"},
+            "/api/users/register",
+            json={
+                "username": "mikko",
+                "email": "mikko@test.com",
+                "password": "salasana123",
+            },
         )
 
         self.assertEqual(409, response.status_code)
 
-    def test_create_invalid_payload_returns_422(self):
+    def test_register_with_too_short_password_returns_422(self):
         app.dependency_overrides[user_service_factory] = lambda: FakeUserService()
 
-        response = self.client.post("/api/users/", json={"username": ""})
+        response = self.client.post(
+            "/api/users/register",
+            json={
+                "username": "mikko",
+                "email": "mikko@test.com",
+                "password": "lyhyt",
+            },
+        )
+
+        self.assertEqual(422, response.status_code)
+
+    def test_register_invalid_payload_returns_422(self):
+        app.dependency_overrides[user_service_factory] = lambda: FakeUserService()
+
+        response = self.client.post("/api/users/register", json={"username": ""})
 
         self.assertEqual(422, response.status_code)
 

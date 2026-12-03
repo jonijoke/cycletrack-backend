@@ -1,10 +1,11 @@
 
 
-fastapi[standard]
-sqlalchemy
-alembic
+fastapi[standard]~=0.165.0
+sqlalchemy~=2.1.9
+alembic~=1.20.1
 psycopg2-binary
-python-dotenv
+python-dotenv~=1.2.4
 passlib
 argon2-cffi
 pyjwt[crypto]
+pydantic~=2.14.4
