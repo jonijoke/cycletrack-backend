@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 import dtos.users
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
+from custom_exceptions.unauthorized_exception import UnauthorizedException
 from factories.services import user_service_factory
 from services.abc_user_service import ABCUserService
 
@@ -52,3 +53,13 @@ def delete(user_id: int, _service: UserServ):
         _service.delete(user_id)
     except NotFoundException as error:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(error))
+
+
+@router.post('/login')
+def login(request_data: dtos.login.LoginReq,
+          _user_service: UserServ) -> dtos.login.LoginRes:
+    try:
+        token = _user_service.login(request_data.username, request_data.password)
+        return dtos.login.LoginRes(token=token)
+    except UnauthorizedException as error:
+        raise HTTPException(status_code=401, detail=str(error))

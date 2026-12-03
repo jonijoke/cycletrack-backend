@@ -5,6 +5,7 @@ from sqlalchemy.orm import sessionmaker
 
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
+from custom_exceptions.unauthorized_exception import UnauthorizedException
 from db import Base
 from dtos.users import RegisterUserReq, UpdateUserReq
 from services.user_service import UserService
@@ -100,6 +101,52 @@ class UserServiceTests(unittest.TestCase):
 
         with self.assertRaises(NotFoundException):
             self.service.get_by_id(created.id)
+
+    def test_login_with_correct_credentials_returns_token(self):
+        self._register_user()
+
+        token = self.service.login("matti", "salasana123")
+
+        self.assertIsInstance(token, str)
+        self.assertGreater(len(token), 0)
+
+    def test_login_with_wrong_password_raises_unauthorized(self):
+        self._register_user()
+
+        with self.assertRaises(UnauthorizedException):
+            self.service.login("matti", "wrong_pw")
+
+    def test_login_with_unknown_user_raises_unauthorized(self):
+        with self.assertRaises(UnauthorizedException):
+            self.service.login("no-name", "salasana123")
+
+    def test_login_error_message_is_the_same_for_both_failures(self):
+        self._register_user()
+
+        with self.assertRaises(UnauthorizedException) as wrong_password:
+            self.service.login("matti", "wrong_pw")
+
+        with self.assertRaises(UnauthorizedException) as unknown_user:
+            self.service.login("no-name", "salasana123")
+
+        self.assertEqual(str(wrong_password.exception), str(unknown_user.exception))
+
+    def test_token_can_be_read_back(self):
+        registered = self._register_user()
+        token = self.service.login("matti", "salasana123")
+
+        user = self.service.get_user_by_access_token(token)
+
+        self.assertIsNotNone(user)
+        self.assertEqual(registered.id, user.id)
+
+    def test_tampered_token_returns_none(self):
+        self._register_user()
+        token = self.service.login("matti", "salasana123")
+
+        tampered = token[:-1] + ("a" if token[-1] != "a" else "b")
+
+        self.assertIsNone(self.service.get_user_by_access_token(tampered))
 
 
 if __name__ == "__main__":
