@@ -1,19 +1,19 @@
-from argon2 import PasswordHasher
-from sqlalchemy.orm import Session
-
-import models
-from custom_exceptions.conflict_exception import ConflictException
-from custom_exceptions.not_found_exception import NotFoundException
-from dtos.users import RegisterUserReq, UpdateUserReq
-from services.abc_user_service import ABCUserService
 import datetime
 import os
 import uuid
 
 import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
 from dotenv import load_dotenv
+from sqlalchemy.orm import Session
 
+import models
+from custom_exceptions.conflict_exception import ConflictException
+from custom_exceptions.not_found_exception import NotFoundException
 from custom_exceptions.unauthorized_exception import UnauthorizedException
+from dtos.users import RegisterUserReq, UpdateUserReq
+from services.abc_user_service import ABCUserService
 
 load_dotenv()
 
@@ -100,8 +100,10 @@ class UserService(ABCUserService):
         if user is None:
             raise UnauthorizedException('username or password incorrect')
 
-        if not self.ph.verify(user.hashed_password, password):
-            raise UnauthorizedException('username or password incorrect')
+        try:
+            self.ph.verify(user.hashed_password, password)
+        except VerifyMismatchError:
+            raise UnauthorizedException("username or password incorrect")
 
         token_key = os.getenv('TOKEN_KEY')
 

@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+import dtos.login
 import dtos.users
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
