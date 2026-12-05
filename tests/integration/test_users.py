@@ -5,6 +5,7 @@ from tests.integration.base import IntegrationTestCase
 
 URL = "/api/users/"
 REGISTER_URL = "/api/users/register"
+LOGIN_URL = "/api/users/login"
 
 
 class UsersIntegrationTests(IntegrationTestCase):
@@ -128,3 +129,54 @@ class UsersIntegrationTests(IntegrationTestCase):
         self.assertEqual(response.status_code, 204)
         self.session.expire_all()
         self.assertEqual(self.get_saved_users(), [])
+
+    def test_login_valid_credentials_returns_200_and_token(self):
+        self.client.post(
+            REGISTER_URL,
+            json={
+                "username": "matti",
+                "email": "matti@test.com",
+                "password": "salasana123",
+            },
+        )
+
+        response = self.client.post(
+            LOGIN_URL,
+            json={"username": "matti", "password": "salasana123"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertIn("token", body)
+        self.assertEqual(len(body["token"].split(".")), 3)
+
+    def test_login_wrong_password_returns_401(self):
+        self.client.post(
+            REGISTER_URL,
+            json={
+                "username": "matti",
+                "email": "matti@test.com",
+                "password": "salasana123",
+            },
+        )
+
+        response = self.client.post(
+            LOGIN_URL,
+            json={"username": "matti", "password": "wrong_pw"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(
+            response.json()["detail"], "username or password incorrect"
+        )
+
+    def test_login_unknown_user_returns_401(self):
+        response = self.client.post(
+            LOGIN_URL,
+            json={"username": "no-name", "password": "salasana123"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(
+            response.json()["detail"], "username or password incorrect"
+        )

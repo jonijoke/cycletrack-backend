@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 import models
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
+from custom_exceptions.unauthorized_exception import UnauthorizedException
 from factories.services import user_service_factory
 from main import app
 from tests.fakes import FakeUserService
@@ -133,6 +134,32 @@ class UsersControllerTests(unittest.TestCase):
         response = self.client.delete("/api/users/1")
 
         self.assertEqual(204, response.status_code)
+
+    def test_login_returns_200_and_token(self):
+        app.dependency_overrides[user_service_factory] = lambda: FakeUserService()
+
+        response = self.client.post(
+            "/api/users/login",
+            json={"username": "matti", "password": "salasana123"},
+        )
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({"token": "fake-token"}, response.json())
+
+    def test_login_unauthorized_returns_401(self):
+        app.dependency_overrides[user_service_factory] = lambda: FakeUserService(
+            raises=UnauthorizedException("username or password incorrect")
+        )
+
+        response = self.client.post(
+            "/api/users/login",
+            json={"username": "mikko", "password": "wrong_pw"},
+        )
+
+        self.assertEqual(401, response.status_code)
+        self.assertEqual(
+            "username or password incorrect", response.json()["detail"]
+        )
 
 
 if __name__ == "__main__":
