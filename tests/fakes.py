@@ -7,9 +7,11 @@ class FakeUserService(ABCUserService):
     def __init__(
         self,
         users: list[models.User] | None = None,
+        user: models.User | None = None,
         raises: Exception | None = None,
     ):
         self._users = users or []
+        self._user = user
         self._raises = raises
 
     def get_all(self) -> list[models.User]:
@@ -45,3 +47,12 @@ class FakeUserService(ABCUserService):
     def delete(self, _id: int) -> None:
         if self._raises:
             raise self._raises
+
+
+    def login(self, username: str, password: str) -> str:
+        if self._raises:
+            raise self._raises
+        return 'fake-token'
+
+    def get_user_by_access_token(self, access_token: str) -> models.User | None:
+        return self._user

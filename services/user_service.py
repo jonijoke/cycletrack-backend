@@ -1,11 +1,21 @@
+import datetime
+import os
+import uuid
+
+import jwt
 from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 
 import models
 from custom_exceptions.conflict_exception import ConflictException
 from custom_exceptions.not_found_exception import NotFoundException
+from custom_exceptions.unauthorized_exception import UnauthorizedException
 from dtos.users import RegisterUserReq, UpdateUserReq
 from services.abc_user_service import ABCUserService
+
+load_dotenv()
 
 
 class UserService(ABCUserService):
@@ -82,3 +92,36 @@ class UserService(ABCUserService):
         user = self.get_by_id(_id)
         self._repository.delete(user)
         self._repository.commit()
+
+
+    def login(self, username: str, password: str) -> str:
+        user = self.get_user_by_username(username)
+
+        if user is None:
+            raise UnauthorizedException('username or password incorrect')
+
+        try:
+            self.ph.verify(user.hashed_password, password)
+        except VerifyMismatchError:
+            raise UnauthorizedException("username or password incorrect")
+
+        token_key = os.getenv('TOKEN_KEY')
+
+        payload = {
+            'sub': str(user.id),
+            'name': user.username,
+            'jti': str(uuid.uuid4()),
+            'exp': datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=7),
+        }
+
+        return jwt.encode(payload, token_key, algorithm='HS512')
+
+    def get_user_by_access_token(self, access_token: str) -> models.User | None:
+        token_key = os.getenv('TOKEN_KEY')
+
+        try:
+            payload = jwt.decode(access_token, token_key, algorithms=['HS512'])
+        except jwt.PyJWTError:
+            return None
+
+        return self._repository.query(models.User).filter_by(id=int(payload['sub'])).first()
