@@ -1,7 +1,7 @@
 import abc
 
-from dtos.bikes import CreateBikeReq
 import models
+from dtos.bikes import CreateBikeReq
 
 
 class ABCBikeService(abc.ABC):
