@@ -1,5 +1,7 @@
 import models
+from dtos.bikes import CreateBikeReq
 from dtos.users import RegisterUserReq, UpdateUserReq
+from services.abc_bike_service import ABCBikeService
 from services.abc_user_service import ABCUserService
 
 
@@ -56,3 +58,31 @@ class FakeUserService(ABCUserService):
 
     def get_user_by_access_token(self, access_token: str) -> models.User | None:
         return self._user
+
+
+class FakeBikeService(ABCBikeService):
+    def __init__(
+        self,
+        bikes: list[models.Bike] | None = None,
+        raises: Exception | None = None,
+    ):
+        self._bikes = bikes or []
+        self._raises = raises
+
+    def create(self, user_id: int, req: CreateBikeReq) -> models.Bike:
+        if self._raises:
+            raise self._raises
+        return models.Bike(
+            id=1,
+            name=req.name,
+            bike_type=req.bike_type,
+            user_id=user_id,
+            is_active=True,
+        )
+
+    def get_all_by_user(self, user_id: int) -> list[models.Bike]:
+        return self._bikes
+
+    def delete(self, _id: int, user_id: int) -> None:
+        if self._raises:
+            raise self._raises
