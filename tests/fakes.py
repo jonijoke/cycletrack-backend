@@ -89,31 +89,31 @@ class FakeBikeService(ABCBikeService):
         if self._raises:
             raise self._raises
 
-    class FakeRideService(ABCRideService):
-        def __init__(
-                self,
-                rides: list[models.Ride] | None = None,
-                raises: Exception | None = None,
-        ):
-            self._rides = rides or []
-            self._raises = raises
+class FakeRideService(ABCRideService):
+    def __init__(
+            self,
+            rides: list[models.Ride] | None = None,
+            raises: Exception | None = None,
+    ):
+        self._rides = rides or []
+        self._raises = raises
 
-        def create(self, user_id: int, req: CreateRideReq) -> models.Ride:
-            if self._raises:
-                raise self._raises
-            return models.Ride(
-                id=1,
-                ride_date=req.ride_date,
-                distance_km=req.distance_km,
-                duration_min=req.duration_min,
-                elevation_gain_m=req.elevation_gain_m,
-                avg_power_w=req.avg_power_w,
-                bike_id=req.bike_id
-            )
+    def create(self, user_id: int, req: CreateRideReq) -> models.Ride:
+        if self._raises:
+            raise self._raises
+        return models.Ride(
+            id=1,
+            ride_date=req.ride_date,
+            distance_km=req.distance_km,
+            duration_min=req.duration_min,
+            elevation_gain_m=req.elevation_gain_m,
+            avg_power_w=req.avg_power_w,
+            bike_id=req.bike_id
+        )
 
-        def get_all_by_user(self, user_id: int) -> list[models.Ride]:
-            return self._rides
+    def get_all_by_user(self, user_id: int) -> list[models.Ride]:
+        return self._rides
 
-        def delete(self, _id: int, user_id: int) -> None:
-            if self._raises:
-                raise self._raises
+    def delete(self, _id: int, user_id: int) -> None:
+        if self._raises:
+            raise self._raises

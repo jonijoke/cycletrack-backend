@@ -18,7 +18,7 @@ class RideService(ABCRideService):
             raise NotFoundException(f"bike {req.bike_id} not found")
 
         if bike.user_id != user_id:
-            raise ForbiddenException("that is not your bike")
+            raise ForbiddenException("you do not have permission on that bike")
 
         if not bike.is_active:
             raise ConflictException(f"bike {req.bike_id} is inactive")

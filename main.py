@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from controllers import bikes_controller, users_controller, rides_controller
+from controllers import bikes_controller, rides_controller, users_controller
 
 app = FastAPI()
 
